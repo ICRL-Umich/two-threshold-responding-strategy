@@ -4,13 +4,15 @@ A guided calculator for human factors researchers and educators: enter task payo
 
 ## Current status and privacy
 
-This is a **private review version**. GitHub Pages and other public deployment are intentionally not enabled. A private code repository does not automatically make a published website private; publication requires a separate decision.
+This calculator and its source repository are public. The website is hosted on GitHub Pages; no GitHub account is needed to use it.
 
 All calculations run in the browser. The application has no backend, analytics, external fonts, third-party JavaScript, credentials, or participant data. The theoretical manuscript and empirical dataset are not included.
 
 ## Try the calculator
 
-The easiest way is to download `calculator-preview.html` and open it in a modern browser. It is a self-contained offline copy of the calculator, with no installation or server required. The GitHub file page itself shows the HTML source; download the file before opening it.
+**[Open the calculator website](https://icrl-umich.github.io/two-threshold-responding-strategy/).**
+
+For offline use, download `calculator-preview.html` and open it in a modern browser. It is a self-contained copy of the calculator, with no installation or server required. The GitHub file page itself shows the HTML source; download the file before opening it.
 
 For development, serve the source folder:
 
@@ -22,8 +24,8 @@ Then open `http://127.0.0.1:8765/`.
 
 ## What it does
 
-1. Enter the values of a hit and correct rejection and the costs of a miss and false alarm on one common scale.
-2. Describe AVI by entering `p(ex | S)` and `p(ex | N)`, then set the cost per cross-check on the same scale as the task payoffs. The calculator derives `v` and `w` automatically. For fully informative AVI, enter `1` and `0`.
+1. Enter the values of a hit and correct rejection and the costs of a miss and false alarm on one common scale. The calculator shows the resulting value ratio `u`.
+2. Enter the cost per cross-check on the same scale as the task payoffs, then describe AVI by entering `p(ex | S)` and `p(ex | N)`. The calculator derives `v` and `w` automatically. For fully informative AVI, enter `1` and `0`.
 3. Review the bound and expected-value equations, and move the slider beneath the graph to see the selected PPV and its optimal expected value.
 
 Enter cue probabilities as decimals between 0 and 1, with `p(ex | S) > p(ex | N)`. The tool exports a labeled SVG graph and a CSV of expected values.
@@ -76,7 +78,7 @@ This is a normative expected-value benchmark, not a behavioral prediction or a p
 
 Yang, X. J., & Wickens, C. D. (2026). Optimal responses to imperfect diagnostic aids: When to comply, disregard, or cross-check. *Human Factors.*
 
-The author requested **Two-Threshold Responding Strategy** as the website title and supplied the citation above. The repository name remains `two-threshold-responding-strategy`. Equation references follow the supplied R3 manuscript: (1), (2), (5), (6), (7), (15), (16), (17), and expanded expression (25). Add the final publication details and DOI when available.
+Equation references follow the accompanying manuscript: (1), (2), (5), (6), (7), (15), (16), (17), and expanded expression (25). Final publication details and the DOI will be added when available.
 
 ## Test and rebuild
 
@@ -101,10 +103,11 @@ dist/app.mjs             Guided calculations, plots, and downloads
 tests/model.test.mjs     Automated mathematical checks
 scripts/build-standalone.mjs
 calculator-preview.html Generated offline preview
+.github/workflows/static.yml Tests and GitHub Pages deployment
 ```
 
-## Future publication
+## Website deployment
 
-The static `dist/` files are suitable for hosting on GitHub Pages after the owner approves publication and selects the appropriate repository visibility/hosting plan. No deployment workflow is included or enabled in this review version. Keep manuscript drafts, data, local secrets, and unrelated project files outside this repository.
+GitHub Pages uses the GitHub Actions workflow in `.github/workflows/static.yml`. Each push to `main` runs the model tests and, if they pass, deploys only `dist/` as the website. The workflow can also be run manually from the Actions tab. Keep manuscript drafts, data, local secrets, and unrelated project files outside this repository.
 
-Choose a software license with the authors before making the source public. No license is assigned by this initial private version.
+No software license has been assigned. Public repository visibility does not itself grant a general license to reuse the code.
