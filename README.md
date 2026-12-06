@@ -1,0 +1,1 @@
+# two-threshold-responding-strategy
