@@ -140,3 +140,19 @@ $('export-svg').addEventListener('click',()=>{if(model?.ok)download(svgChart(mod
 $('export-csv').addEventListener('click',()=>{if(model?.ok)download(csv(model),'text/csv;charset=utf-8','two-threshold-expected-values.csv');});
 render();
 new ResizeObserver(renderChart).observe($('chart'));
+
+// Presentation-only additions; all results come from the existing model.
+function renderCompactSummary() {
+  if (!model.ok) return;
+  $('compact-lb').textContent = fmt(model.lb);
+  $('compact-ub').textContent = fmt(model.ub);
+  $('compact-ratios').textContent = `With these inputs: v = ${fmt(model.v)}; w = ${fmt(model.w)}.`;
+  const note = $('compact-interval-note');
+  note.hidden = model.status === 'interval';
+  note.textContent = model.status === 'touch'
+    ? 'The bounds coincide. Cross-checking ties with both blind responses at this PPV; there is no interval where it is strictly better.'
+    : 'No cross-checking interval: the lower bound exceeds the upper bound. The better blind response is optimal.';
+}
+$('parameters').addEventListener('input', renderCompactSummary);
+renderCompactSummary();
+

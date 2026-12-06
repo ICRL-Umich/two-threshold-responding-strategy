@@ -24,9 +24,11 @@ Then open `http://127.0.0.1:8765/`.
 
 ## What it does
 
-1. Enter the values of a hit and correct rejection and the costs of a miss and false alarm on one common scale. The calculator shows the resulting value ratio `u`.
+1. Enter the values of a hit and correct rejection and the costs of a miss and false alarm on one common scale. The calculator derives the value ratio `u`, shown under **Show calculations**.
 2. Enter the cost per cross-check on the same scale as the task payoffs, then describe AVI by entering `p(ex | S)` and `p(ex | N)`. The calculator derives `v` and `w` automatically. For fully informative AVI, enter `1` and `0`.
-3. Review the bound and expected-value equations, and move the slider beneath the graph to see the selected PPV and its optimal expected value.
+3. View the calculated bounds and the live graph beside the inputs. Move the slider beneath the graph to see the selected PPV and its optimal expected value. Expand **Show calculations** for the full equations and **About the strategy** for the introduction and citation.
+
+The compact layout keeps inputs and the graph together on desktop screens and stacks them on narrow screens.
 
 Enter cue probabilities as decimals between 0 and 1, with `p(ex | S) > p(ex | N)`. The tool exports a labeled SVG graph and a CSV of expected values.
 

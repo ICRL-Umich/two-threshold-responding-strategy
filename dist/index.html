@@ -3,74 +3,64 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Calculate the optimal response to a diagnostic alert, step by step, using the framework developed by X. Jessie Yang and Christopher D. Wickens.">
   <title>Two-Threshold Responding Strategy</title>
+  <meta name="description" content="Calculate when to comply with, disregard, or cross-check diagnostic aids using task payoffs, AVI diagnosticity, and access cost.">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.mjs"></script>
 </head>
 <body>
 <a class="skip" href="#results">Skip to results</a>
 <main>
-  <section class="intro">
-    <h1>Two-Threshold Responding Strategy</h1>
+  <div class="workspace">
+    <aside class="inputs" aria-label="Calculator inputs">
+      <header class="compact-intro">
+        <h1>Two-Threshold Responding Strategy</h1>
+        <p>Find when to comply with, disregard, or cross-check diagnostic aids.</p>
+        <details class="about-strategy">
+          <summary>About the strategy</summary>
+            <section class="intro">
     <p>When a diagnostic aid issues an alert, should an operator follow it, disregard it, or seek additional information before deciding? The <strong>two-threshold responding strategy</strong> identifies which response maximizes expected value. It calculates lower and upper reliability bounds to determine when a rational operator should disregard, cross-check, or comply with diagnostic aids. In the following, we will guide you through the calculation step by step.</p>
     <p class="citation">For details and all equations, refer to Yang, X. J., &amp; Wickens, C. D. (2026). Optimal responses to imperfect diagnostic aids: When to comply, disregard, or cross-check. <cite>Human Factors.</cite></p>
   </section>
-  <div class="workspace">
-    <aside class="inputs" aria-label="Calculator inputs">
+        </details>
+      </header>
       <form id="parameters" novalidate>
         <section class="input-card">
           <h2><span class="step">1</span> Set the task payoffs</h2>
-          <p>Use one common scale, such as points or dollars. Enter costs as <strong>positive amounts</strong>; the calculator subtracts them.</p>
+          <p class="compact-helper">Use a common scale. Enter costs as positive amounts.</p>
           <div class="field-grid payoff-fields">
             <label for="hit"><span class="field-title">Value of a Hit (<span class="notation">V<sub>hit</sub></span>)</span><input id="hit" name="hit" type="number" min="0" step="any" value="1"></label>
             <label for="cr"><span class="field-title">Value of a Correct Rejection (<span class="notation">V<sub>CR</sub></span>)</span><input id="cr" name="cr" type="number" min="0" step="any" value="1"></label>
             <label for="miss"><span class="field-title">Cost of a Miss (<span class="notation">C<sub>Miss</sub></span>)</span><input id="miss" name="miss" type="number" min="0" step="any" value="1"></label>
             <label for="fa"><span class="field-title">Cost of a False Alarm (<span class="notation">C<sub>FA</sub></span>)</span><input id="fa" name="fa" type="number" min="0" step="any" value="1"></label>
           </div>
-          <div id="payoff-ratio" class="payoff-ratio" hidden>
-            <p>With the specified values and costs, we calculate <i>u</i>, the event-present to event-absent value ratio.</p>
-            <div id="payoff-ratio-calculation"></div>
-          </div>
         </section>
         <section class="input-card">
           <h2><span class="step">2</span> Describe the AVI</h2>
-          <p>Automation validity information (AVI) is additional information an operator can inspect before deciding how to act. Enter the cost of accessing the AVI.</p>
+          <p>Automation validity information (AVI) is additional information an operator can inspect before deciding how to act.</p>
           <div class="field-grid cost-field">
             <label for="cost" class="full"><span class="field-title">Cost of cross-checking AVI (<span class="notation">C<sub>cc</sub></span>)</span><input id="cost" name="cost" type="number" min="0" step="any" value="0.5"></label>
           </div>
-          <p>In the article, we characterize AVI diagnosticity using two parameters, <i>v</i> and <i>w</i>.</p>
-          <div class="equation avi-equations" role="group" aria-label="AVI likelihood ratios">
-            <span role="math" aria-label="v equals the probability of ex given S divided by the probability of ex given N"><i>v</i> = <span class="frac"><span><i>p</i>(<i>ex</i> | <i>S</i>)</span><span><i>p</i>(<i>ex</i> | <i>N</i>)</span></span></span>
-            <span role="math" aria-label="w equals one minus the probability of ex given S, divided by one minus the probability of ex given N"><i>w</i> = <span class="frac"><span>1 − <i>p</i>(<i>ex</i> | <i>S</i>)</span><span>1 − <i>p</i>(<i>ex</i> | <i>N</i>)</span></span></span>
-          </div>
-          <p>Here, <i>ex</i> is an event-indicating cue after cross-checking the AVI. <i>S</i> means an event is present, and <i>N</i> means an event is absent. Thus, <i>p</i>(<i>ex</i> | <i>S</i>) is the probability of observing that cue when an event is present.</p>
-          <p>Enter the two cue probabilities below. For fully informative AVI, enter 1 and 0, respectively. The calculator derives <i>v</i> and <i>w</i> automatically.</p>
+          <p class="compact-helper"><i>ex</i> is an event-indicating cue after accessing AVI. <i>S</i> = event present, <i>N</i> = event absent.</p>
           <div id="probability-fields" class="field-grid avi-fields">
             <label for="s">p(ex | S)<input id="s" name="s" type="number" step="any" min="0" max="1" value="0.9"></label>
             <label for="f">p(ex | N)<input id="f" name="f" type="number" step="any" min="0" max="1" value="0.1"></label>
           </div>
+          <p class="compact-helper cue-hint">For fully informative AVI, enter 1 and 0. The calculator automatically derives the AVI’s diagnosticity parameters, <i>v</i> and <i>w</i>.</p>
         </section>
       </form>
       <div id="errors" class="error-box" role="alert" hidden></div>
     </aside>
-    <section id="results" class="results" aria-label="Calculation results">
+    <section id="results" class="results" aria-label="Calculation results" tabindex="-1">
       <div id="result-content">
-        <section class="result-summary" aria-label="Bounds and expected-value calculations">
-          <h2><span class="step">3</span> Calculate the bounds and expected values</h2>
-          <h3>Lower bound (LB)</h3>
-          <div id="lower-bound-calculation"></div>
-          <h3>Upper bound (UB)</h3>
-          <div id="upper-bound-calculation"></div>
-          <h3>Expected values</h3>
-          <div id="ev-calculation"></div>
-        </section>
-        <section class="chart-card">
-          <div class="maximum-value-card">
-            <h2>Maximum expected value</h2>
-            <div id="maximum-ev-calculation"></div>
-          </div>
-          <p class="chart-caption">The figure below shows the LB, UB, and the maximum expected value. Red, yellow and green denote blind disregard, cross-checking, and blind compliance, respectively. Shading identifies the optimal-response regions, and bold lines show the corresponding maximum expected value.</p>
+        <section class="graph-overview" aria-label="Optimal response graph and bounds">
+          <h2><span class="step">3</span> Optimal response</h2>
+          <dl class="compact-bounds">
+            <div><dt>Calculated lower bound (LB):</dt><dd><span id="compact-lb"></span>.</dd></div>
+            <div><dt>Calculated upper bound (UB):</dt><dd><span id="compact-ub"></span>.</dd></div>
+          </dl>
+          <p id="compact-interval-note" class="small-note" hidden></p>
+          <p class="chart-caption">Shading shows the optimal-response regions. Bold lines show the maximum expected value.</p>
           <div class="legend"><span><i class="swatch disregard"></i>Blind disregard</span><span><i class="swatch check"></i>Cross-check</span><span><i class="swatch comply"></i>Blind compliance</span></div>
           <div id="chart" class="chart" aria-label="Expected value graph"></div>
           <div class="chart-slider">
@@ -79,11 +69,42 @@
           <div class="export-row"><button id="export-svg" type="button" class="button">Download graph (SVG)</button><button id="export-csv" type="button" class="button secondary">Download values (CSV)</button></div>
           <p id="export-status" class="small-note" role="status"></p>
         </section>
+        <details class="calculation-details">
+          <summary>Show calculations</summary>
+          <div class="detail-body">
+            <h3>Payoff ratio</h3>
+            <div id="payoff-ratio" class="payoff-ratio" hidden>
+            <p>With the specified values and costs, we calculate <i>u</i>, the event-present to event-absent value ratio.</p>
+            <div id="payoff-ratio-calculation"></div>
+          </div>
+            <h3>AVI diagnosticity</h3>
+            <p>In the article, we characterize AVI diagnosticity using two parameters, <i>v</i> and <i>w</i>.</p>
+            <div class="equation avi-equations" role="group" aria-label="AVI likelihood ratios">
+            <span role="math" aria-label="v equals the probability of ex given S divided by the probability of ex given N"><i>v</i> = <span class="frac"><span><i>p</i>(<i>ex</i> | <i>S</i>)</span><span><i>p</i>(<i>ex</i> | <i>N</i>)</span></span></span>
+            <span role="math" aria-label="w equals one minus the probability of ex given S, divided by one minus the probability of ex given N"><i>w</i> = <span class="frac"><span>1 − <i>p</i>(<i>ex</i> | <i>S</i>)</span><span>1 − <i>p</i>(<i>ex</i> | <i>N</i>)</span></span></span>
+          </div>
+            <p id="compact-ratios"></p>
+            <p>Here, <i>ex</i> is an event-indicating cue after accessing AVI. <i>S</i> means an event is present, and <i>N</i> means an event is absent. Thus, <i>p</i>(<i>ex</i> | <i>S</i>) is the probability of observing that cue when an event is present.</p>
+            <section class="result-summary" aria-label="Bounds and expected-value calculations">
+          <h2>Calculate the bounds and expected values</h2>
+          <h3>Lower bound (LB)</h3>
+          <div id="lower-bound-calculation"></div>
+          <h3>Upper bound (UB)</h3>
+          <div id="upper-bound-calculation"></div>
+          <h3>Expected values</h3>
+          <div id="ev-calculation"></div>
+        </section>
+            <div class="maximum-value-card">
+            <h2>Maximum expected value</h2>
+            <div id="maximum-ev-calculation"></div>
+          </div>
+          </div>
+        </details>
       </div>
       <div id="invalid-results" class="invalid-results" hidden><h2>Check the inputs to continue</h2><p>The graph and calculation are hidden until the values are valid. This prevents showing results for an earlier set of inputs.</p></div>
     </section>
   </div>
 </main>
-<noscript><div class="noscript">Please enable JavaScript to use the calculator. Calculations run locally in your browser.</div></noscript>
+<noscript><div class="noscript">Please enable JavaScript to use the calculator.</div></noscript>
 </body>
 </html>
