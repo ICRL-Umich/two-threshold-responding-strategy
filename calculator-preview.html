@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Calculate the optimal response to a diagnostic alert, step by step, using the framework developed by X. Jessie Yang and Christopher D. Wickens.">
+  <title>Two-Threshold Responding Strategy</title>
+  <style>:root {
+  --ink:#222; --muted:#555; --line:#d5d5d5; --accent:#333;
+  --red:#ba4053; --yellow:#b77b05; --green:#188267;
+  color-scheme:light; font:16px Arial,Helvetica,sans-serif; color:var(--ink); background:#fff;
+}
+* { box-sizing:border-box; }
+body { margin:0; }
+[hidden] { display:none!important; }
+a { color:#222; text-underline-offset:3px; }
+button,input,select { font:inherit; }
+button,select,summary { cursor:pointer; }
+button { touch-action:manipulation; }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline:2px solid #333; outline-offset:3px; }
+p { line-height:1.65; margin:0 0 1rem; }
+h1,h2,h3 { margin:0; line-height:1.4; }
+h1 { font-size:2rem; margin-bottom:24px; }
+h2 { font-size:1.15rem; }
+h3 { font-size:1rem; }
+sub { line-height:0; font-size:.75em; }
+small,.hint,.small-note { font-size:.875rem; color:var(--muted); line-height:1.55; }
+.small-note { margin:.85rem 0 0; }
+code { font-size:.9em; }
+.skip { position:absolute; top:-100px; left:20px; background:white; padding:12px; z-index:5; }
+.skip:focus { top:10px; }
+main { max-width:960px; margin:auto; padding:0 32px; }
+.intro { padding:36px 0 26px; border-bottom:1px solid var(--line); margin-bottom:30px; }
+.intro p { max-width:960px; }
+.intro p:last-child { margin-bottom:0; }
+.workspace { display:grid; grid-template-columns:minmax(0,1fr); gap:28px; }
+.input-card { padding:0 0 26px; margin-bottom:26px; border-bottom:1px solid var(--line); }
+.input-card h2 { margin-bottom:14px; }
+.step { font-size:inherit; font-weight:700; margin-right:3px; }
+.step::after { content:"."; }
+.input-card p { margin-bottom:17px; }
+.field-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px 14px; }
+.field-grid label { display:flex; flex-direction:column; }
+.field-title { white-space:nowrap; }
+.field-title .notation { display:inline; margin:0; }
+.notation { font-family:Georgia,serif; font-weight:400; margin:4px 0 0; }
+label { display:block; font-size:.875rem; font-weight:600; line-height:1.45; }
+input:not([type=checkbox],[type=range]),select {
+  width:100%; min-height:42px; border:1px solid #aaa; background:white; border-radius:0;
+  padding:9px 10px; color:var(--ink); margin:7px 0 6px; font-variant-numeric:tabular-nums;
+}
+select {
+  appearance:none; padding-right:32px; font-size:.875rem;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%23555' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 10px center;
+}
+label small { font-weight:400; }
+.full { grid-column:1/-1; }
+.avi-fields { margin-top:12px; }
+.cost-field { margin-bottom:22px; }
+.payoff-ratio { margin-top:20px; }
+.input-card .hint { margin:0; }
+.inset { padding:0; }
+.input-card>label+p { margin-top:10px; margin-bottom:0; }
+.privacy { font-size:.875rem; color:var(--muted); }
+.error-box { border-left:3px solid #a31b32; color:#8a172a; padding:0 0 0 14px; margin-bottom:20px; }
+.error-box ul { padding-left:20px; margin:5px 0; }
+.error-box li { font-size:.9rem; line-height:1.55; margin-bottom:8px; }
+input[aria-invalid=true] { border:2px solid #a31b32; }
+.result-summary { padding-bottom:25px; margin-bottom:25px; border-bottom:1px solid var(--line); }
+.result-summary h2 { font-size:1.2rem; margin-bottom:12px; }
+.result-summary h3 { font-size:1rem; margin:24px 0 12px; }
+.chart-card,.calculation-card { margin-bottom:30px; padding-bottom:26px; border-bottom:1px solid var(--line); }
+.section-head { display:flex; align-items:center; justify-content:space-between; gap:15px; }
+.section-head p { margin:7px 0 0; }
+.legend { display:flex; flex-wrap:wrap; gap:14px; margin:20px 0 10px; font-size:.875rem; }
+.legend>span { display:flex; align-items:center; gap:7px; }
+.swatch { display:inline-block; width:19px; height:4px; }
+.disregard { background:var(--red); }
+.check { background:var(--yellow); }
+.comply { background:var(--green); }
+.chart { width:100%; min-width:0; }
+.chart svg { display:block; width:100%; height:auto; }
+.chart-slider { padding:0 10px 0 48px; margin:0 0 14px; }
+.chart-slider input { appearance:none; display:block; width:100%; height:28px; margin:0; padding:0; border:0; background:transparent; cursor:pointer; }
+.chart-slider input::-webkit-slider-runnable-track { height:4px; border-radius:2px; background:#ccc; }
+.chart-slider input::-webkit-slider-thumb { appearance:none; width:16px; height:16px; margin-top:-6px; border:0; border-radius:50%; background:#222; }
+.chart-slider input::-moz-range-track { height:4px; border-radius:2px; background:#ccc; }
+.chart-slider input::-moz-range-thumb { width:16px; height:16px; border:0; border-radius:50%; background:#222; }
+.export-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:20px; }
+.button { background:white; border:1px solid #777; color:#222; padding:10px 12px; border-radius:0; font-size:.875rem; min-height:42px; }
+.button:hover { background:#f2f2f2; }
+.calculation-card>p { margin:7px 0 18px; }
+details { border-top:1px solid var(--line); }
+summary { padding:16px 0; font-weight:600; line-height:1.5; }
+.detail-body { padding:0 0 17px; line-height:1.65; overflow-wrap:anywhere; }
+.detail-body p:last-child { margin-bottom:0; }
+.equation { font-family:Georgia,"Times New Roman",serif; font-size:1rem; padding:8px 0; margin:10px 0; line-height:1.85; overflow-wrap:anywhere; }
+.equation .line { display:block; }
+.maximum-value-card { margin-bottom:28px; }
+.max-ev-equation { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; }
+.case-expression { display:inline-flex; align-items:stretch; gap:8px; }
+.case-brace { position:relative; width:16px; flex:none; }
+.case-brace svg { position:absolute; inset:0; width:100%; height:100%; }
+.case-rows { display:grid; gap:6px; padding:4px 0; }
+.case-row { display:grid; grid-template-columns:minmax(90px,1fr) auto; gap:24px; }
+.case-row>span { white-space:nowrap; }
+.avi-equations { display:flex; flex-wrap:wrap; gap:14px 24px; margin-bottom:16px; }
+.avi-equations>span { white-space:nowrap; }
+.frac { display:inline-flex; flex-direction:column; text-align:center; vertical-align:middle; font-size:.93em; line-height:1.5; margin:0 3px; }
+.frac>span:first-child { border-bottom:1px solid #555; padding:0 4px 2px; }
+.frac>span:last-child { padding:2px 4px 0; }
+.math-note { font-size:.875rem; display:block; color:var(--muted); margin-bottom:8px; }
+.detail-body table { border-collapse:collapse; width:100%; font-size:.875rem; }
+.detail-body th,.detail-body td { padding:9px 8px; border-bottom:1px solid var(--line); text-align:left; }
+.invalid-results { padding:0 0 0 18px; border-left:3px solid #a31b32; }
+.invalid-results p { margin-top:12px; }
+.about { display:grid; grid-template-columns:1fr 1fr; gap:44px; border-top:1px solid var(--line); padding:28px 0; margin-top:10px; }
+.about h2,.about h3 { margin-bottom:14px; }
+.about li { margin-bottom:10px; line-height:1.65; }
+.about ul { padding-left:20px; }
+footer { max-width:1200px; margin:auto; padding:20px 32px 30px; display:flex; justify-content:space-between; gap:15px; font-size:.875rem; color:var(--muted); border-top:1px solid var(--line); }
+.noscript { position:fixed; bottom:0; background:white; border-top:2px solid #333; padding:20px; width:100%; z-index:10; }
+@media(max-width:1000px) {
+  main { padding:0 24px; }
+}
+@media(max-width:800px) {
+  .input-card { margin-bottom:22px; }
+  .field-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .about { grid-template-columns:1fr; gap:20px; }
+  .intro { padding-top:28px; }
+}
+@media(max-width:600px) {
+  .payoff-fields { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:480px) {
+  main { padding:0 18px; }
+  h1 { font-size:1.6rem; }
+  .citation { padding-left:0; }
+  .stat-grid { gap:9px; }
+  .stat-grid span { line-height:1.4; }
+  .stat-grid strong { font-size:1.25rem; }
+  .legend { gap:10px; }
+  .swatch { width:14px; }
+  footer { flex-direction:column; padding:20px 18px; }
+}
+@media print {
+  .inputs,.export-row,.checkbox,.chart-slider,footer { display:none; }
+  .workspace,.about { display:block; }
+  main { padding:0; }
+  .result-summary,.chart-card,.calculation-card { break-inside:avoid; }
+  details>summary { list-style:none; }
+  details .detail-body { display:block; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#results">Skip to results</a>
+<main>
+  <section class="intro">
+    <h1>Two-Threshold Responding Strategy</h1>
+    <p>When a diagnostic aid issues an alert, should an operator follow it, disregard it, or seek additional information before deciding? The <strong>two-threshold responding strategy</strong> identifies which response maximizes expected value. It calculates lower and upper reliability bounds to determine when a rational operator should disregard, cross-check, or comply with diagnostic aids. In the following, we will guide you through the calculation step by step.</p>
+    <p class="citation">For details and all equations, refer to Yang, X. J., &amp; Wickens, C. D. (2026). Optimal responses to imperfect diagnostic aids: When to comply, disregard, or cross-check. <cite>Human Factors.</cite></p>
+  </section>
+  <div class="workspace">
+    <aside class="inputs" aria-label="Calculator inputs">
+      <form id="parameters" novalidate>
+        <section class="input-card">
+          <h2><span class="step">1</span> Set the task payoffs</h2>
+          <p>Use one common scale, such as points or dollars. Enter costs as <strong>positive amounts</strong>; the calculator subtracts them.</p>
+          <div class="field-grid payoff-fields">
+            <label for="hit"><span class="field-title">Value of a Hit (<span class="notation">V<sub>hit</sub></span>)</span><input id="hit" name="hit" type="number" min="0" step="any" value="1"></label>
+            <label for="cr"><span class="field-title">Value of a Correct Rejection (<span class="notation">V<sub>CR</sub></span>)</span><input id="cr" name="cr" type="number" min="0" step="any" value="1"></label>
+            <label for="miss"><span class="field-title">Cost of a Miss (<span class="notation">C<sub>Miss</sub></span>)</span><input id="miss" name="miss" type="number" min="0" step="any" value="1"></label>
+            <label for="fa"><span class="field-title">Cost of a False Alarm (<span class="notation">C<sub>FA</sub></span>)</span><input id="fa" name="fa" type="number" min="0" step="any" value="1"></label>
+          </div>
+          <div id="payoff-ratio" class="payoff-ratio" hidden>
+            <p>With the specified values and costs, we calculate <i>u</i>, the event-present to event-absent value ratio.</p>
+            <div id="payoff-ratio-calculation"></div>
+          </div>
+        </section>
+        <section class="input-card">
+          <h2><span class="step">2</span> Describe the AVI</h2>
+          <p>Automation validity information (AVI) is additional information an operator can inspect before deciding how to act. Enter the cost of accessing the AVI.</p>
+          <div class="field-grid cost-field">
+            <label for="cost" class="full"><span class="field-title">Cost of cross-checking AVI (<span class="notation">C<sub>cc</sub></span>)</span><input id="cost" name="cost" type="number" min="0" step="any" value="0.5"></label>
+          </div>
+          <p>In the article, we characterize AVI diagnosticity using two parameters, <i>v</i> and <i>w</i>.</p>
+          <div class="equation avi-equations" role="group" aria-label="AVI likelihood ratios">
+            <span role="math" aria-label="v equals the probability of ex given S divided by the probability of ex given N"><i>v</i> = <span class="frac"><span><i>p</i>(<i>ex</i> | <i>S</i>)</span><span><i>p</i>(<i>ex</i> | <i>N</i>)</span></span></span>
+            <span role="math" aria-label="w equals one minus the probability of ex given S, divided by one minus the probability of ex given N"><i>w</i> = <span class="frac"><span>1 − <i>p</i>(<i>ex</i> | <i>S</i>)</span><span>1 − <i>p</i>(<i>ex</i> | <i>N</i>)</span></span></span>
+          </div>
+          <p>Here, <i>ex</i> is an event-indicating cue after cross-checking the AVI. <i>S</i> means an event is present, and <i>N</i> means an event is absent. Thus, <i>p</i>(<i>ex</i> | <i>S</i>) is the probability of observing that cue when an event is present.</p>
+          <p>Enter the two cue probabilities below. For fully informative AVI, enter 1 and 0, respectively. The calculator derives <i>v</i> and <i>w</i> automatically.</p>
+          <div id="probability-fields" class="field-grid avi-fields">
+            <label for="s">p(ex | S)<input id="s" name="s" type="number" step="any" min="0" max="1" value="0.9"></label>
+            <label for="f">p(ex | N)<input id="f" name="f" type="number" step="any" min="0" max="1" value="0.1"></label>
+          </div>
+        </section>
+      </form>
+      <div id="errors" class="error-box" role="alert" hidden></div>
+    </aside>
+    <section id="results" class="results" aria-label="Calculation results">
+      <div id="result-content">
+        <section class="result-summary" aria-label="Bounds and expected-value calculations">
+          <h2><span class="step">3</span> Calculate the bounds and expected values</h2>
+          <h3>Lower bound (LB)</h3>
+          <div id="lower-bound-calculation"></div>
+          <h3>Upper bound (UB)</h3>
+          <div id="upper-bound-calculation"></div>
+          <h3>Expected values</h3>
+          <div id="ev-calculation"></div>
+        </section>
+        <section class="chart-card">
+          <div class="maximum-value-card">
+            <h2>Maximum expected value</h2>
+            <div id="maximum-ev-calculation"></div>
+          </div>
+          <p class="chart-caption">The figure below shows the LB, UB, and the maximum expected value. Red, yellow and green denote blind disregard, cross-checking, and blind compliance, respectively. Shading identifies the optimal-response regions, and bold lines show the corresponding maximum expected value.</p>
+          <div class="legend"><span><i class="swatch disregard"></i>Blind disregard</span><span><i class="swatch check"></i>Cross-check</span><span><i class="swatch comply"></i>Blind compliance</span></div>
+          <div id="chart" class="chart" aria-label="Expected value graph"></div>
+          <div class="chart-slider">
+            <input id="ppv" type="range" min="0" max="100" step="0.1" value="50" aria-label="Automation PPV percentage" aria-controls="chart">
+          </div>
+          <div class="export-row"><button id="export-svg" type="button" class="button">Download graph (SVG)</button><button id="export-csv" type="button" class="button secondary">Download values (CSV)</button></div>
+          <p id="export-status" class="small-note" role="status"></p>
+        </section>
+      </div>
+      <div id="invalid-results" class="invalid-results" hidden><h2>Check the inputs to continue</h2><p>The graph and calculation are hidden until the values are valid. This prevents showing results for an earlier set of inputs.</p></div>
+    </section>
+  </div>
+</main>
+<noscript><div class="noscript">Please enable JavaScript to use the calculator. Calculations run locally in your browser.</div></noscript>
+<script>
+(()=>{
+/** Dual-threshold benchmark. All EVs are conditional on an alert.
+ * No manuscript files, participant data, or remote services are used.
+ */
+const DEFAULTS = Object.freeze({hit:1, cr:1, miss:1, fa:1, cost:0.5,
+  mode:'ratios', v:9, w:1/9, s:0.9, f:0.1});
+const ACTIONS = ['disregard', 'check', 'comply'];
+const LABELS = {disregard:'Blind disregard', check:'Cross-check', comply:'Blind compliance'};
+const EPS = 64 * Number.EPSILON;
+
+function buildModel(input) {
+  const errors = [];
+  const n = key => {
+    const raw=input[key];
+    if(raw===null || raw===undefined || String(raw).trim()==='') return NaN;
+    const fraction=String(raw).trim().match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*\/\s*([+-]?(?:\d+\.?\d*|\.\d+))$/);
+    return fraction ? Number(fraction[1])/Number(fraction[2]) : Number(raw);
+  };
+  const q = {};
+  for (const key of ['hit','cr','miss','fa','cost']) {
+    q[key]=n(key);
+    if (!Number.isFinite(q[key]) || q[key]<0) errors.push({field:key,
+      message:`${{hit:'Hit value',cr:'Correct-rejection value',miss:'Miss cost',fa:'False-alarm cost',cost:'Access cost'}[key]} must be a finite, nonnegative number.`});
+  }
+  const A=q.hit+q.miss, B=q.cr+q.fa;
+  if (!(A>0) || !(B>0) || !Number.isFinite(A+B)) errors.push({field:'payoffs',
+    message:'Hit value + miss cost, and correct-rejection value + false-alarm cost, must each be positive and within numerical range.'});
+  let s, f;
+  if (input.mode==='perfect') {s=1;f=0;}
+  else if (input.mode==='probabilities') {
+    s=n('s'); f=n('f');
+    if (!Number.isFinite(s) || !Number.isFinite(f) || f<0 || s>1 || !(s>f))
+      errors.push({field:'cue',message:'Enter probabilities with 0 ≤ p(ex | N) < p(ex | S) ≤ 1. This calculator covers useful, positively diagnostic AVI.'});
+  } else if (input.mode==='ratios') {
+    const v=n('v'), w=n('w');
+    if (!Number.isFinite(v) || !(v>1)) errors.push({field:'v',message:'v must be finite and greater than 1. For an infinite ratio, enter the cue probabilities or select fully informative AVI.'});
+    if (!Number.isFinite(w) || w<0 || !(w<1)) errors.push({field:'w',message:'w must be at least 0 and less than 1.'});
+    s=(1-w)/(1-w/v); f=s/v;
+    if (!errors.length && (!(s>f) || s>1 || f<0)) errors.push({field:'cue',message:'These ratios cannot be resolved accurately. Please enter cue probabilities instead.'});
+  } else errors.push({field:'mode',message:'Choose how to specify AVI.'});
+  if(errors.length) return {ok:false, errors};
+  const scale=Math.max(q.hit,q.cr,q.miss,q.fa);
+  const critical=(A/(A+B))*B*(s-f);
+  const lb=(f*B+q.cost)/(s*A+f*B);
+  const ub=((1-f)*B-q.cost)/((1-s)*A+(1-f)*B);
+  const delta=critical-q.cost;
+  const status=Math.abs(delta)<=EPS*Math.max(critical,q.cost,Number.MIN_VALUE)
+    ? 'touch' : delta>0 ? 'interval' : 'empty';
+  return {ok:true,...q,s,f,A,B,scale,u:A/B,v:f===0?Infinity:s/f,
+    w:(1-s)/(1-f),t:B/(A+B),lb,ub,critical,status,
+    perfect:s===1 && f===0,mode:input.mode};
+}
+
+function evaluate(m, p) {
+  if(!m.ok || !Number.isFinite(p) || p<0 || p>1) throw new RangeError('PPV must lie between 0 and 1 in a valid model.');
+  const positiveYes=m.s*p*m.hit-m.f*(1-p)*m.fa;
+  const positiveNo=m.f*(1-p)*m.cr-m.s*p*m.miss;
+  const negativeYes=(1-m.s)*p*m.hit-(1-m.f)*(1-p)*m.fa;
+  const negativeNo=(1-m.f)*(1-p)*m.cr-(1-m.s)*p*m.miss;
+  const ev={disregard:m.cr*(1-p)-m.miss*p,
+    check:Math.max(positiveYes,positiveNo)+Math.max(negativeYes,negativeNo)-m.cost,
+    comply:m.hit*p-m.fa*(1-p)};
+  const best=Math.max(...Object.values(ev));
+  const winners=ACTIONS.filter(k=>Math.abs(ev[k]-best)<=EPS*Math.max(m.scale,Math.abs(best),Math.abs(ev[k])));
+  return {p,ev,best,winners,gain:best-Math.max(ev.disregard,ev.comply),
+    positiveMass:m.s*p+m.f*(1-p),negativeMass:(1-m.s)*p+(1-m.f)*(1-p),
+    terms:{positiveYes,positiveNo,negativeYes,negativeNo}};
+}
+
+function cueDecision(m,p,positive) {
+  const s=positive?m.s:1-m.s, f=positive?m.f:1-m.f;
+  const mass=s*p+f*(1-p);
+  if(mass===0) return {possible:false};
+  const posterior=s*p/mass;
+  const y=posterior*m.hit-(1-posterior)*m.fa;
+  const n=(1-posterior)*m.cr-posterior*m.miss;
+  return {possible:true,posterior,action:Math.abs(y-n)<=EPS*m.scale?'Either response':y>n?'Comply':'Disregard'};
+}
+
+function breakpoints(m) {
+  return [...new Set([0,1,m.t,m.lb,m.ub,
+    m.f*m.B/(m.s*m.A+m.f*m.B),
+    (1-m.f)*m.B/((1-m.s)*m.A+(1-m.f)*m.B)]
+    .filter(p=>Number.isFinite(p)&&p>=0&&p<=1))].sort((a,b)=>a-b);
+}
+
+// The upper envelope of the response values, written as linear pieces.
+// In the central interval, follow ex and disregard the complementary cue.
+function optimalValueSegments(m) {
+  if (!m.ok) throw new RangeError('A valid model is required.');
+  const disregard={action:'disregard',slope:-(m.cr+m.miss),intercept:m.cr};
+  const comply={action:'comply',slope:m.hit+m.fa,intercept:-m.fa};
+  if (m.status!=='interval') return [
+    {...disregard,start:0,end:m.t},
+    {...comply,start:m.t,end:1}
+  ];
+  return [
+    {...disregard,start:0,end:m.lb},
+    {action:'check',start:m.lb,end:m.ub,
+      slope:m.s*m.A+m.f*m.B-m.miss-m.cr,
+      intercept:(1-m.f)*m.cr-m.f*m.fa-m.cost},
+    {...comply,start:m.ub,end:1}
+  ];
+}
+
+function csv(m, intervals=1000) {
+  const rows=['PPV,EV_blind_disregard,EV_cross_checking,EV_blind_compliance,maximum_EV,optimal_responses'];
+  const points=[...new Set([...Array.from({length:intervals+1},(_,i)=>i/intervals),...breakpoints(m)])].sort((a,b)=>a-b);
+  for(const p of points) {
+    const e=evaluate(m,p);
+    rows.push([p,e.ev.disregard,e.ev.check,e.ev.comply,e.best,`"${e.winners.map(k=>LABELS[k]).join('; ')}"`].join(','));
+  }
+  return rows.join('\n');
+}
+
+const $=id=>document.getElementById(id);
+const colors={disregard:'#ba4053',check:'#b77b05',comply:'#188267'};
+let model,ppv=.5;
+const fmt=(x,d=4)=>!Number.isFinite(x)?(x===Infinity?'∞':'—'):
+  x!==0&&(Math.abs(x)<1e-5||Math.abs(x)>=1e6)?x.toExponential(3):
+  Number(x.toFixed(d)).toLocaleString('en-US',{maximumFractionDigits:d});
+const pct=x=>`${fmt(x*100,2)}%`;
+const fraction=(top,bottom)=>`<span class="frac"><span>${top}</span><span>${bottom}</span></span>`;
+const eq=(text,note='')=>`${note?`<span class="math-note">${note}</span>`:''}<div class="equation">${text}</div>`;
+const equationRef=(number,detail='')=>`Applying Equation (${number})${detail?` (${detail})`:''}:`;
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const signed=x=>x<0?`− ${fmt(-x)}`:`+ ${fmt(x)}`;
+const linear=(slope,intercept)=>slope===0?fmt(intercept):`${slope===1?'':slope===-1?'−':fmt(slope)}P${intercept===0?'':` ${signed(intercept)}`}`;
+const compactLinear=(slope,intercept)=>slope<0&&intercept>0?`${fmt(intercept)} − ${slope===-1?'':fmt(-slope)}P`:linear(slope,intercept);
+const raw=()=>({...Object.fromEntries(new FormData($('parameters'))),mode:'probabilities'});
+
+function render() {
+  const input=raw();
+  model=buildModel(input);
+  renderPayoffRatio(input);
+  for(const input of document.querySelectorAll('#parameters input')) input.removeAttribute('aria-invalid');
+  $('errors').hidden=model.ok;
+  $('result-content').hidden=!model.ok;
+  $('invalid-results').hidden=model.ok;
+  $('export-status').textContent='';
+  if(!model.ok) {
+    $('errors').innerHTML=`<strong>Please check:</strong><ul>${model.errors.map(e=>`<li>${esc(e.message)}</li>`).join('')}</ul>`;
+    for(const err of model.errors) $(err.field)?.setAttribute('aria-invalid','true');
+    return;
+  }
+  renderSteps();renderChart();
+}
+
+function renderPayoffRatio(input) {
+  // Validate the outcome payoffs independently of AVI and its access cost.
+  const m=buildModel({...input,mode:'perfect',cost:0}),F=fmt;
+  $('payoff-ratio').hidden=!m.ok;
+  $('payoff-ratio-calculation').innerHTML=m.ok?eq(`u = ${fraction('V<sub>hit</sub> + C<sub>Miss</sub>','V<sub>CR</sub> + C<sub>FA</sub>')} = ${fraction(`${F(m.hit)} + ${F(m.miss)}`,`${F(m.cr)} + ${F(m.fa)}`)} = ${F(m.u)}`):'';
+}
+
+function renderSteps() {
+  const m=model,F=fmt;
+  const positive=`max{${compactLinear(m.s*m.hit+m.f*m.fa,-m.f*m.fa)}, ${compactLinear(-m.f*m.cr-m.s*m.miss,m.f*m.cr)}}`;
+  const negative=`max{${compactLinear((1-m.s)*m.hit+(1-m.f)*m.fa,-(1-m.f)*m.fa)}, ${compactLinear(-(1-m.f)*m.cr-(1-m.s)*m.miss,(1-m.f)*m.cr)}}`;
+  $('ev-calculation').innerHTML=`<p>Let P = PPV, expressed from 0 to 1. The expected values of all three behaviors are calculated as follows:</p>${eq(`EV(comply | alert) = V<sub>hit</sub>P − C<sub>FA</sub>(1 − P) = ${F(m.hit)}P − ${F(m.fa)}(1 − P) = ${linear(m.hit+m.fa,-m.fa)}`,equationRef(1))}${eq(`EV(disregard | alert) = V<sub>CR</sub>(1 − P) − C<sub>Miss</sub>P = ${F(m.cr)}(1 − P) − ${F(m.miss)}P = ${linear(-m.cr-m.miss,m.cr)}`,equationRef(2))}${m.perfect?eq(`EV(cc | alert) = V<sub>hit</sub>P + V<sub>CR</sub>(1 − P) − C<sub>cc</sub> = ${F(m.hit)}P + ${F(m.cr)}(1 − P) − ${F(m.cost)} = ${linear(m.hit-m.cr,m.cr-m.cost)}`,equationRef(5)):eq(`EV(cc | alert) = ${positive} + ${negative} − ${F(m.cost)}`,equationRef(15,'expanded as Equation (25) in Appendix B'))}`;
+  const lbName=m.perfect?'lb':'lb<sub>g</sub>', ubName=m.perfect?'ub':'ub<sub>g</sub>';
+  const ubEq=m.perfect?`ub = 1 − ${fraction('C<sub>cc</sub>','V<sub>CR</sub> + C<sub>FA</sub>')} = 1 − ${fraction(F(m.cost),`${F(m.cr)} + ${F(m.fa)}`)} = ${F(m.ub)}`:
+    `${ubName} = ${fraction(`1 − ${fraction('C<sub>cc</sub>','p(ex̄ | N)(V<sub>CR</sub> + C<sub>FA</sub>)')}`,'1 + wu')} = ${fraction(`1 − ${fraction(F(m.cost),`${F(1-m.f)} × (${F(m.cr)} + ${F(m.fa)})`)}`,`1 + ${F(m.w)} × ${F(m.u)}`)} = ${F(m.ub)}`;
+  const lbEq=m.perfect?`lb = ${fraction('C<sub>cc</sub>','V<sub>hit</sub> + C<sub>Miss</sub>')} = ${fraction(F(m.cost),`${F(m.hit)} + ${F(m.miss)}`)} = ${F(m.lb)}`:
+    m.f===0?`${lbName} = ${fraction('p(ex | N)(V<sub>CR</sub> + C<sub>FA</sub>) + C<sub>cc</sub>','p(ex | S)(V<sub>hit</sub> + C<sub>Miss</sub>) + p(ex | N)(V<sub>CR</sub> + C<sub>FA</sub>)')} = ${fraction(F(m.cost),`${F(m.s)} × ${F(m.A)}`)} = ${F(m.lb)}`:
+    `${lbName} = ${fraction(`1 + ${fraction('C<sub>cc</sub>','p(ex | N)(V<sub>CR</sub> + C<sub>FA</sub>)')}`,'1 + vu')} = ${fraction(`1 + ${fraction(F(m.cost),`${F(m.f)} × (${F(m.cr)} + ${F(m.fa)})`)}`,`1 + ${F(m.v)} × ${F(m.u)}`)} = ${F(m.lb)}`;
+  $('lower-bound-calculation').innerHTML=eq(lbEq,equationRef(m.perfect?7:17,!m.perfect&&m.f===0?'equivalent non-ratio form':''));
+  $('upper-bound-calculation').innerHTML=eq(ubEq,equationRef(m.perfect?6:16));
+  renderMaximumValue(m);
+}
+
+function renderMaximumValue(m) {
+  const segments=optimalValueSegments(m);
+  const rows=segments.map((segment,index)=>{
+    const start=fmt(segment.start),end=fmt(segment.end);
+    const condition=index===0?`0 ≤ P ≤ ${end}`:
+      segments.length===3&&index===1?`${start} &lt; P &lt; ${end}`:
+      `${start} ${segments.length===3?'≤':'&lt;'} P ≤ 1`;
+    return `<div class="case-row"><span>${linear(segment.slope,segment.intercept)},</span><span>${condition}</span></div>`;
+  }).join('');
+  $('maximum-ev-calculation').innerHTML=`<div class="equation max-ev-equation"><span>Expected value =</span><span class="case-expression"><span class="case-brace" aria-hidden="true"><svg viewBox="0 0 16 100" preserveAspectRatio="none"><path d="M14 1 C5 1 5 10 5 20 V39 C5 47 2 49 1 50 C2 51 5 53 5 61 V80 C5 90 5 99 14 99" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="case-rows">${rows}</span></span></div>`;
+}
+
+function svgChart(m,width=760,exporting=false) {
+  const W=Math.max(280,Math.round(width)),H=exporting?490:370;
+  const L=56,R=18,T=exporting?76:30,B=exporting?104:60;
+  const pw=W-L-R,ph=H-T-B,x=p=>L+p*pw;
+  const pts=breakpoints(m);
+  const values=pts.map(p=>evaluate(m,p).best);
+  let lo=Math.min(...values),hi=Math.max(...values);
+  let pad=(hi-lo)*.13||Math.max(m.scale*.1,1e-12);lo-=pad;hi+=pad;
+  const y=v=>T+(hi-v)/(hi-lo)*ph;
+  const font=`font-family="system-ui, -apple-system, sans-serif"`;
+  let content=`<title>Expected value of responding after an alert</title><desc>Payoffs: hit ${m.hit}, correct rejection ${m.cr}, miss cost ${m.miss}, false-alarm cost ${m.fa}. Access cost ${m.cost}. Cue probabilities ${m.s} and ${m.f}. Lower bound ${m.lb}, upper bound ${m.ub}. Bold colored lines show the best attainable expected value. Red, yellow, and green shading indicate regions where blind disregard, cross-checking, and blind compliance are optimal, respectively.</desc><rect width="${W}" height="${H}" fill="white"/>`;
+  if(exporting)content+=`<text x="${L}" y="25" font-size="19" font-weight="650" fill="#172c3c">Two-Threshold Responding Strategy</text><text x="${L}" y="47" font-size="12" fill="#526575">Hit = ${fmt(m.hit)} · CR = ${fmt(m.cr)} · Miss cost = ${fmt(m.miss)} · FA cost = ${fmt(m.fa)} · Access cost = ${fmt(m.cost)}</text><text x="${L}" y="65" font-size="12" fill="#526575">p(ex | S) = ${fmt(m.s)} · p(ex | N) = ${fmt(m.f)} · v = ${fmt(m.v)} · w = ${fmt(m.w)}</text>`;
+  const regions=m.status==='interval'
+    ? [[0,m.lb,'disregard'],[m.lb,m.ub,'check'],[m.ub,1,'comply']]
+    : [[0,m.t,'disregard'],[m.t,1,'comply']];
+  for(const [start,end,action] of regions) {
+    if(end<=start)continue;
+    content+=`<rect class="response-region" data-response="${action}" x="${x(start)}" y="${T}" width="${(end-start)*pw}" height="${ph}" fill="${action==='check'?'#f2d275':colors[action]}" opacity="${action==='check'?.17:.1}"/>`;
+  }
+  for(let i=0;i<=4;i++){
+    const value=lo+(hi-lo)*i/4,yy=y(value);
+    content+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#e7edf1"/><text x="${L-9}" y="${yy+4}" text-anchor="end" font-size="12" fill="#526575">${fmt(value,2)}</text>`;
+  }
+  const tickCount=W<420?4:5;
+  for(let i=0;i<=tickCount;i++) {
+    // Leave room for the selected PPV label instead of overlapping nearby ticks.
+    if(!exporting&&Math.abs(x(i/tickCount)-x(ppv))<pct(ppv).length*4+20)continue;
+    content+=`<text x="${x(i/tickCount)}" y="${H-B+22}" text-anchor="middle" font-size="12" fill="#526575">${Math.round(i/tickCount*100)}%</text>`;
+  }
+  content+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="#aab9c4"/><text x="${L+pw/2}" y="${H-B+47}" text-anchor="middle" font-size="13" fill="#394e5e">Automation PPV</text><text transform="translate(15 ${T+ph/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="#394e5e">Expected value</text>`;
+  for(let i=0;i<pts.length-1;i++) {
+    const p0=pts[i],p1=pts[i+1],e=evaluate(m,(p0+p1)/2);
+    // When access is free, show the blind response in a tie outside the strict interval.
+    const k=e.winners.length>1?(e.winners.find(k=>k!=='check')||'check'):e.winners[0];
+    content+=`<path d="M${x(p0)} ${y(evaluate(m,p0).ev[k])} L${x(p1)} ${y(evaluate(m,p1).ev[k])}" fill="none" stroke="${colors[k]}" stroke-width="4.5" stroke-linecap="round"/>`;
+  }
+  if(m.status==='interval') {
+    for(const [p,label] of [[m.lb,'lb'],[m.ub,'ub']])content+=`<line x1="${x(p)}" x2="${x(p)}" y1="${T}" y2="${H-B}" stroke="#bd9a43" stroke-width="1" opacity=".45"/>`;
+    if((m.ub-m.lb)*pw>90){for(const [p,label] of [[m.lb,'lb'],[m.ub,'ub']])content+=`<text x="${x(p)}" y="${T-10}" text-anchor="middle" font-size="12" fill="#876215">${label} ${pct(p)}</text>`;}
+  }
+  if(!exporting) {
+    const e=evaluate(m,ppv),px=x(ppv),py=y(e.best);
+    const evLabel=`EV = ${fmt(e.best)}`;
+    const labelOnLeft=px+12+evLabel.length*8>W-R;
+    const evX=labelOnLeft?px-12:px+12, evY=Math.max(T+16,py-14);
+    const ppvHalfWidth=pct(ppv).length*4.5+4;
+    const ppvX=Math.max(ppvHalfWidth+4,Math.min(W-ppvHalfWidth-4,px));
+    content+=`<line x1="${px}" x2="${px}" y1="${T}" y2="${H-B}" stroke="#333" stroke-width="1" opacity=".35"/><line x1="${px}" x2="${px}" y1="${H-B}" y2="${H-B+6}" stroke="#222" stroke-width="1.5"/><text class="selected-ppv-label" x="${ppvX}" y="${H-B+22}" text-anchor="middle" font-size="14" font-weight="700" fill="#111">${pct(ppv)}</text><circle cx="${px}" cy="${py}" r="5.5" fill="#111" stroke="white" stroke-width="2"><title>PPV ${pct(ppv)}; expected value ${fmt(e.best)}</title></circle><text class="selected-ev-label" x="${evX}" y="${evY}" text-anchor="${labelOnLeft?'end':'start'}" font-size="14" font-weight="600" fill="#111" stroke="white" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${evLabel}</text>`;
+  }
+  if(exporting){
+    ACTIONS.forEach((k,i)=>{const xx=L+i*(pw/3);content+=`<line x1="${xx}" x2="${xx+22}" y1="${H-32}" y2="${H-32}" stroke="${colors[k]}" stroke-width="4"/><text x="${xx+30}" y="${H-28}" font-size="12" fill="#394e5e">${LABELS[k]}</text>`;});
+    content+=`<text x="${L}" y="${H-8}" font-size="11" fill="#526575">Bold: best attainable expected value. Boundary ties apply; zero-cost checks can also tie outside the interval.</text>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" ${font}>${content}</svg>`;
+}
+function renderChart(){
+  if(!model?.ok)return;
+  $('chart').innerHTML=svgChart(model,$('chart').clientWidth||700);
+  $('ppv').setAttribute('aria-valuetext',`${pct(ppv)} PPV; expected value ${fmt(evaluate(model,ppv).best)}`);
+}
+function download(content,type,name){
+  const url=URL.createObjectURL(new Blob([content],{type}));
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  $('export-status').textContent=`Prepared ${name} for download.`;
+}
+
+$('parameters').addEventListener('submit',e=>e.preventDefault());
+$('parameters').addEventListener('input',render);
+$('ppv').addEventListener('input',()=>{ppv=Number($('ppv').value)/100;renderChart();});
+$('export-svg').addEventListener('click',()=>{if(model?.ok)download(svgChart(model,900,true),'image/svg+xml','two-threshold-strategy.svg');});
+$('export-csv').addEventListener('click',()=>{if(model?.ok)download(csv(model),'text/csv;charset=utf-8','two-threshold-expected-values.csv');});
+render();
+new ResizeObserver(renderChart).observe($('chart'));
+
+})();
+</script>
+</body>
+</html>

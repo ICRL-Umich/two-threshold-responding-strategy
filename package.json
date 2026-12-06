@@ -1,0 +1,12 @@
+{
+  "name": "two-threshold-responding-strategy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A guided, browser-local calculator for optimal responses to diagnostic alerts.",
+  "scripts": {
+    "test": "node --test tests/model.test.mjs",
+    "build": "node scripts/build-standalone.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
